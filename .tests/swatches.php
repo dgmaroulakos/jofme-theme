@@ -248,6 +248,7 @@ class WC_Product {}
 class FixtureSwatchProduct extends WC_Product {
 	public function get_id() { return 11; }
 	public function get_permalink() { return 'https://example.com/product/ring/'; }
+	public function is_type( $type ) { return 'variable' === $type; }
 	public function get_attributes() {
 		return array(
 			new class {
@@ -276,5 +277,33 @@ verify( true, false !== strpos( $card, 'jofme-swatches' ), 'card helper wraps sw
 verify( true, false !== strpos( $card, 'attribute_pa_color=gold' ), 'card helper links color term' );
 verify( false, false !== strpos( $card, 'pa_size' ), 'card helper skips non-swatch attributes' );
 verify( '', jofme_product_card_swatches_html( null ), 'card helper empty without product' );
+
+class FixtureStringAttrProduct extends WC_Product {
+	public function get_id() { return 12; }
+	public function get_permalink() { return 'https://example.com/product/string-attrs/'; }
+	public function is_type( $type ) { return 'simple' === $type; }
+	public function get_attributes() {
+		return array(
+			'pa_color' => 'xriso',
+			'custom'   => 'plain',
+		);
+	}
+}
+verify( '', jofme_product_card_swatches_html( new FixtureStringAttrProduct() ), 'card helper skips string attributes without fatal' );
+
+class FixtureVariationProduct extends WC_Product {
+	public function get_id() { return 13; }
+	public function get_parent_id() { return 11; }
+	public function is_type( $type ) { return 'variation' === $type; }
+	public function get_attributes() {
+		return array( 'pa_color' => 'xriso' );
+	}
+}
+function wc_get_product( $id ) {
+	return 11 === (int) $id ? new FixtureSwatchProduct() : null;
+}
+$variation_card = jofme_product_card_swatches_html( new FixtureVariationProduct() );
+verify( true, false !== strpos( $variation_card, 'jofme-swatches' ), 'variation card uses parent attributes' );
+verify( true, false !== strpos( $variation_card, 'attribute_pa_color=gold' ), 'variation card links parent color terms' );
 
 echo "PASS: attribute flags, term colors, swatch markup, variation wrapper, active filters, card helper\n";

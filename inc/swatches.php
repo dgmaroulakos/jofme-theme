@@ -761,10 +761,25 @@ function jofme_product_card_swatches_html( $product = null ) {
 		return '';
 	}
 
+	// Variations expose attribute name => value strings, not WC_Product_Attribute
+	// objects. Card swatches need the parent attribute set.
+	if ( $product->is_type( 'variation' ) ) {
+		$parent_id = (int) $product->get_parent_id();
+		$parent    = $parent_id ? wc_get_product( $parent_id ) : null;
+		if ( ! $parent || ! is_a( $parent, 'WC_Product' ) ) {
+			return '';
+		}
+		$product = $parent;
+	}
+
 	$active = function_exists( 'jofme_active_swatch_filters' ) ? jofme_active_swatch_filters() : array();
 	$html   = '';
 
 	foreach ( $product->get_attributes() as $attribute ) {
+		// Custom / malformed attributes may be plain strings; skip safely.
+		if ( ! is_object( $attribute ) || ! method_exists( $attribute, 'is_taxonomy' ) || ! method_exists( $attribute, 'get_name' ) ) {
+			continue;
+		}
 		if ( ! $attribute->is_taxonomy() || ! jofme_is_swatch_attribute( $attribute->get_name() ) ) {
 			continue;
 		}
